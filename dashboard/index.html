@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tarot Journal</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🃏</text></svg>">
+<style>
+:root {
+  --accent: #c9a96e;
+  --bg: #0f0f1a;
+  --surface: #141420;
+  --surface-alt: #1a1a2e;
+  --border: #2a2a3a;
+  --text: #d0c8b8;
+  --text-dim: #888;
+  --text-bright: #f0e0b0;
+  --success: #6a8;
+  --success-bg: #1a2a10;
+  --warn: #d0a020;
+  --warn-bg: #3a2a00;
+  --error: #c44;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Microsoft YaHei','PingFang SC',system-ui,sans-serif;min-height:100vh}
+a{color:var(--accent)}
+
+.header{background:#0a0a14;border-bottom:1px solid var(--border);padding:14px 24px;position:sticky;top:0;z-index:10;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.header h1{color:var(--accent);font-size:1.3em;letter-spacing:5px;margin:0;font-weight:300;
+  text-shadow:0 0 40px rgba(201,169,110,.2)}
+.header h1 span{font-weight:600;color:#f0e0b0}
+.header .meta{color:var(--text-dim);font-size:.72em}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4a4;margin-right:5px}
+.dot.off{background:var(--error)}
+
+.container{max-width:860px;margin:0 auto;padding:24px 20px 60px}
+
+.empty{text-align:center;padding:60px 20px;color:#666}
+.empty .icon{font-size:3em;margin-bottom:14px}
+
+.entry{background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:28px;overflow:hidden}
+.entry.overdue{border-color:#8a7230;box-shadow:0 0 20px rgba(180,150,40,.1)}
+.entry-header{padding:12px 20px;background:#0e0e18;border-bottom:1px solid #1e1e30;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.entry-date{color:var(--text-dim);font-size:.75em}
+.entry-spread{color:var(--accent);font-size:.7em;letter-spacing:2px}
+.entry-question{color:var(--text-bright);font-size:1em;font-style:italic;padding:14px 20px 6px}
+.entry-question::before{content:'Q: ';color:var(--accent);font-size:.8em}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:.65em;letter-spacing:1px}
+.badge.due{background:var(--warn-bg);color:var(--warn)}
+.badge.done{background:var(--success-bg);color:#8b8}
+
+.cards-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;padding:16px 20px}
+.card-item{display:flex;flex-direction:column;align-items:center;gap:5px;width:130px}
+
+.flip{perspective:800px;width:130px;height:200px}
+.flipper{position:relative;width:100%;height:100%;transition:transform .7s cubic-bezier(.4,0,.2,1);transform-style:preserve-3d}
+.flipper.flipped{transform:rotateY(180deg)}
+
+.flip-front,.flip-back{position:absolute;inset:0;backface-visibility:hidden;border-radius:8px;overflow:hidden;
+  box-shadow:0 4px 20px rgba(0,0,0,0.5)}
+.flip-front{background:linear-gradient(135deg,#1a1040,#2d1560,#1a1040);
+  display:flex;align-items:center;justify-content:center;border:2px solid var(--accent)}
+.flip-front .star-pattern{font-size:3em;opacity:.3;color:var(--accent)}
+.flip-back{transform:rotateY(180deg);background:#1a1040;line-height:0}
+.flip-back img{width:100%;display:block}
+.flip-back img.reversed{transform:rotate(180deg)}
+
+.card-position{color:var(--accent);font-size:.62em;letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+.card-name{color:#e0d8c8;font-size:.78em;text-align:center}
+.card-orientation{font-size:.62em;color:#c09060}
+
+.interpretation{background:var(--surface-alt);border-left:3px solid var(--accent);padding:16px 20px;margin:8px 20px 16px;
+  border-radius:0 6px 6px 0;font-size:.88em;line-height:1.75;color:#c8c0b0;overflow-wrap:break-word;min-height:60px}
+.interpretation h2{color:var(--accent);font-size:1.05em;margin:14px 0 6px;border-bottom:1px solid #222;padding-bottom:4px}
+.interpretation h3{color:#b0a0d0;font-size:.95em;margin:10px 0 4px}
+.interpretation strong{color:var(--text-bright);font-weight:600}
+.interpretation p{margin:6px 0}
+.interpretation ul,.interpretation ol{margin:6px 0;padding-left:18px}
+.interpretation li{margin:3px 0}
+.interpretation hr{border:none;border-top:1px solid var(--border);margin:14px 0}
+.interpretation em{color:#c0b090}
+
+.loading-box{display:flex;align-items:center;gap:10px;padding:16px 20px;margin:8px 20px 16px;color:var(--text-dim);font-size:.82em}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.2s ease-in-out infinite}
+.pulse:nth-child(2){animation-delay:.2s}
+.pulse:nth-child(3){animation-delay:.4s}
+@keyframes pulse{0%,80%,100%{opacity:.3;transform:scale(.8)}40%{opacity:1;transform:scale(1.2)}}
+
+.typing-cursor{display:inline-block;width:2px;height:1em;background:var(--accent);margin-left:2px;animation:blink .7s steps(1) infinite;vertical-align:text-bottom}
+@keyframes blink{50%{opacity:0}}
+
+.retro-note{background:var(--success-bg);border-left:3px solid var(--success);padding:10px 14px;margin:0 20px 16px;
+  border-radius:0 4px 4px 0;font-size:.82em;color:#b8d8b0;line-height:1.6}
+.retro-note strong{color:#8d8}
+
+.entry-delete{background:none;border:1px solid #555;color:#888;cursor:pointer;padding:2px 8px;
+  border-radius:3px;font-size:.65em;transition:all .2s}
+.entry-delete:hover{background:#4a1515;border-color:#a33;color:#d44}
+.footer{text-align:center;padding:16px;color:#444;font-size:.68em;border-top:1px solid var(--surface-alt);margin-top:20px}
+
+@keyframes slideIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+.entry.new-entry{animation:slideIn .5s ease-out}
+
+@media(max-width:600px){
+  .cards-row{gap:8px}
+  .flip{width:100px;height:155px}
+  .interpretation{font-size:.8em}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1><span>TAROT</span> JOURNAL</h1>
+    <div class="meta" id="entry-count">—</div>
+  </div>
+  <div class="meta" role="status" aria-live="polite">
+    <span id="status-dot" class="dot off"></span>
+    <span id="status-text">等待连接...</span>
+  </div>
+</div>
+
+<main class="container" id="main">
+  <div class="loading-box" style="justify-content:center;padding:40px" role="progressbar" aria-label="加载中" aria-busy="true">
+    <div class="pulse"></div><div class="pulse"></div><div class="pulse"></div>
+  </div>
+</main>
+
+<div class="footer">Tarot Journal · 本地存储 · 14天回溯提醒</div>
+
+<script>
+var API = "/api/journal";
+var knownIds = new Set();
+var pendingIds = new Set();
+var elCache = new Map(); // id → .entry element, avoids repeated querySelector
+
+var SPREAD_LABELS = { single: "单张", three: "三张牌阵", "celtic-cross": "凯尔特十字" };
+
+function isPending(e) { return !e.interpretation || e.interpretation.length < 10; }
+
+// ── Init ──────────────────────────────────────
+
+async function init() {
+  try {
+    var res = await fetch(API);
+    var entries = await res.json();
+    if (entries.length > 0) { renderAll(entries); }
+    setStatus(true);
+  } catch (e) { /* worker will retry */ }
+  document.querySelector(".loading-box[aria-busy]")?.remove();
+}
+
+// ── Worker ─────────────────────────────────────
+
+var pollWorker = new Worker("worker.js");
+
+pollWorker.onmessage = function (e) {
+  var d = e.data;
+  if (d.type === "error") { setStatus(false); return; }
+  if (!d.entries) return;
+  setStatus(true);
+
+  d.entries.forEach(function (entry) {
+    if (!knownIds.has(entry.id)) {
+      knownIds.add(entry.id);
+      if (isPending(entry)) pendingIds.add(entry.id);
+      insertEntry(entry);
+    }
+    if (pendingIds.has(entry.id) && !isPending(entry)) {
+      pendingIds.delete(entry.id);
+      revealInterpretation(entry);
+    }
+  });
+  updateCount(knownIds.size);
+};
+
+// ── Render ────────────────────────────────────
+
+function renderAll(entries) {
+  var main = document.getElementById("main");
+  if (entries.length === 0) {
+    main.innerHTML = '<div class="empty"><div class="icon">🃏</div><p>还没有占卜记录。<br>进行一次占卜后，牌面会翻开展示。</p></div>';
+    return;
+  }
+  elCache.clear();
+  // Pre-flip all cards so no animation plays for past entries
+  var html = entries.slice().reverse().map(function (e) {
+    knownIds.add(e.id);
+    if (isPending(e)) pendingIds.add(e.id);
+    return entryHTML(e);
+  }).join("");
+  main.innerHTML = html;
+  // Instantly flip all (no animation), then un-flip and animate only the first entry
+  document.querySelectorAll(".flipper").forEach(function (f) { f.classList.add("flipped"); });
+  var firstFlippers = document.querySelectorAll(".entry:first-child .flipper");
+  firstFlippers.forEach(function (f) { f.classList.remove("flipped"); });
+  cacheEntryEls();
+  updateCount(entries.length);
+  requestAnimationFrame(function () {
+    firstFlippers.forEach(function (f, i) {
+      setTimeout(function () { f.classList.add("flipped"); }, i * 200);
+    });
+  });
+}
+
+function insertEntry(entry) {
+  var main = document.getElementById("main");
+  var emptyEl = main.querySelector(".empty");
+  if (emptyEl) main.innerHTML = "";
+  main.insertAdjacentHTML("afterbegin", entryHTML(entry));
+  cacheEntryEls();
+  requestAnimationFrame(function () { flipCards(".entry:first-child .flipper", 200); });
+}
+
+function entryHTML(e) {
+  var overdue = !e.retrospected && e.retrospect_date && isPast(e.retrospect_date);
+  return '<div class="entry' + (overdue ? ' overdue' : '') + '" data-id="' + e.id + '">' +
+    '<div class="entry-header">' +
+      '<span class="entry-date">' + esc(e.date) + '</span>' +
+      '<span class="entry-spread">' + spreadLabel(e.spread) + ' · ' + e.cards.length + ' 张</span>' +
+      '<button class="entry-delete" onclick="deleteEntry(\'' + e.id + '\')" title="删除">✕</button>' +
+      (overdue ? '<span class="badge due">📅 ' + esc(e.retrospect_date) + ' 待回溯</span>' : '') +
+      (e.retrospected ? '<span class="badge done">✓ 已回溯</span>' : '') +
+    '</div>' +
+    '<div class="entry-question">' + esc(e.question) + '</div>' +
+    '<div class="cards-row">' + e.cards.map(cardHTML).join("") + '</div>' +
+    (isPending(e) ? pendingHTML() : '<div class="interpretation" data-entry-id="' + e.id + '">' + md2html(e.interpretation || '') + '</div>') +
+    (e.retrospected ? retroHTML(e) : '') +
+    '</div>';
+}
+
+function cardHTML(c) {
+  var rev = c.is_reversed ? ' reversed' : '';
+  return '<div class="card-item">' +
+    '<div class="flip"><div class="flipper">' +
+      '<div class="flip-front"><span class="star-pattern" aria-hidden="true">✦</span></div>' +
+      '<div class="flip-back"><img src="' + esc(c.image) + '" alt="' + esc(c.card_name_cn) + '" class="' + rev + '" loading="lazy"></div>' +
+    '</div></div>' +
+    '<div class="card-position">' + esc(c.position_name) + '</div>' +
+    '<div class="card-name">' + esc(c.card_name_cn) + '</div>' +
+    '<div class="card-orientation">' + esc(c.orientation) + '</div>' +
+    '</div>';
+}
+
+function pendingHTML() {
+  return '<div class="loading-box" role="progressbar" aria-label="正在解读" aria-busy="true">' +
+    '<div class="pulse"></div><div class="pulse"></div><div class="pulse"></div>' +
+    '<span>正在解读中...</span></div>';
+}
+
+function retroHTML(e) {
+  return '<div class="retro-note"><strong>📝 回溯 (' + esc(e.retrospected_at || '') + '):</strong> ' + esc(e.retro_note || '') + '</div>';
+}
+
+// ── Animations ─────────────────────────────────
+
+function flipCards(selector, baseDelay) {
+  document.querySelectorAll(selector).forEach(function (f, i) {
+    setTimeout(function () { f.classList.add("flipped"); }, baseDelay + i * 250);
+  });
+}
+
+function revealInterpretation(entry) {
+  var entryEl = elCache.get(entry.id) || document.querySelector('.entry[data-id="' + entry.id + '"]');
+  if (!entryEl) return;
+  var existing = entryEl.querySelector(".interpretation");
+  if (existing) { existing.innerHTML = md2html(entry.interpretation); return; }
+  var loadingBox = entryEl.querySelector(".loading-box");
+  if (!loadingBox) return;
+  var div = document.createElement("div");
+  div.className = "interpretation";
+  div.setAttribute("data-entry-id", entry.id);
+  entryEl.insertBefore(div, loadingBox.nextSibling);
+  loadingBox.remove();
+  typeOut(div, entry.interpretation);
+}
+
+function typeOut(el, rawMd) {
+  var html = md2html(rawMd);
+  var temp = document.createElement("div");
+  temp.innerHTML = html;
+  var children = Array.from(temp.childNodes);
+  el.innerHTML = "";
+  var idx = 0;
+
+  function appendNext() {
+    if (!el.isConnected || idx >= children.length) {
+      var c = el.querySelector(".typing-cursor");
+      if (c) c.remove();
+      return;
+    }
+    el.appendChild(children[idx].cloneNode(true));
+    idx++;
+    var cursor = el.querySelector(".typing-cursor");
+    if (!cursor) {
+      cursor = document.createElement("span");
+      cursor.className = "typing-cursor";
+      el.appendChild(cursor);
+    }
+    setTimeout(appendNext, 80 + Math.random() * 120);
+  }
+  appendNext();
+}
+
+// ── markdown → HTML ───────────────────────────
+
+function md2html(md) {
+  if (!md) return "";
+  // Escape first, then apply markdown patterns on the safe text
+  var html = esc(md);
+  html = html.replace(/^### (.+)$/gm, "<h3>$1</h3>");
+  html = html.replace(/^## (.+)$/gm, "<h2>$1</h2>");
+  html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  html = html.replace(/\*(.+?)\*/g, "<em>$1</em>");
+  html = html.replace(/^---$/gm, "<hr>");
+  // Ordered lists
+  html = html.replace(/^(\d+)\. (.+)$/gm, "<li>$2</li>");
+  // Unordered lists
+  html = html.replace(/^- (.+)$/gm, "<li>$1</li>");
+  html = html.replace(/((?:<li>.*<\/li>\n?)+)/g, "<ul>$1</ul>");
+  // Paragraph wrapping — only wrap lines that aren't already block elements
+  var out = [];
+  var lines = html.split("\n");
+  for (var i = 0; i < lines.length; i++) {
+    var t = lines[i].trim();
+    if (!t) { out.push(""); continue; }
+    // Only skip wrapping for block-level tags
+    if (/^<(h[23]|ul|ol|li|hr|p)\b/.test(t)) { out.push(t); continue; }
+    if (/^<\/(ul|ol)>/.test(t)) { out.push(t); continue; }
+    out.push("<p>" + t + "</p>");
+  }
+  return out.join("\n");
+}
+
+// ── Helpers ───────────────────────────────────
+
+function cacheEntryEls() {
+  elCache.clear();
+  document.querySelectorAll(".entry[data-id]").forEach(function (el) {
+    elCache.set(el.getAttribute("data-id"), el);
+  });
+}
+
+function spreadLabel(s) { return SPREAD_LABELS[s] || s; }
+function isPast(d) { return new Date(d) < new Date(new Date().toDateString()); }
+function esc(s) { return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function deleteEntry(id) {
+  if (!confirm("删除这条占卜记录？")) return;
+  fetch("/api/journal/" + encodeURIComponent(id), { method: "DELETE" }).then(function () {
+    var el = elCache.get(id) || document.querySelector('.entry[data-id="' + id + '"]');
+    if (el) { el.remove(); elCache.delete(id); }
+    knownIds.delete(id);
+    updateCount(knownIds.size);
+  });
+}
+function updateCount(n) { document.getElementById("entry-count").textContent = n + " 条记录"; }
+function setStatus(on) {
+  var d = document.getElementById("status-dot");
+  var t = document.getElementById("status-text");
+  d.className = on ? "dot" : "dot off";
+  t.textContent = on ? "已连接" : "离线";
+}
+
+init();
+</script>
+</body>
+</html>
